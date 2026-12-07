@@ -51,6 +51,10 @@ services:
         fi
         TOKEN=$$(cat /config/github-token.txt)
         git config --global url."https://$$TOKEN@github.com/".insteadOf "https://github.com/"
+        # A fetch's auto-gc runs detached by default, and the container's exit kills it
+        # mid-repack, stranding a tmp_pack the size of the whole repo. Run it inline.
+        git config --global gc.autoDetach false
+        git config --global maintenance.autoDetach false
         echo "Starting mirror at $$(date)"
         # Split on commas without a pipe-to-while (a subshell would swallow the
         # exit status). Track failures so a bad token / network error makes the
@@ -81,6 +85,8 @@ services:
             echo "Fetching updates for existing $$org clones..."
             for repo in /data/repos/github.com/$$dir/*.git; do
               [ -d "$$repo" ] || continue
+              # Temp files a killed fetch or repack left; a live one is still being written.
+              find "$$repo/objects" -name 'tmp_*' -mmin +60 -delete
               git --git-dir="$$repo" fetch --prune --quiet origin "+refs/heads/*:refs/heads/*" \
                 || echo "WARN: fetch failed for $$repo" >&2
             done
@@ -129,6 +135,8 @@ services:
         HOST=$${GHE_URL#*://}; HOST=$${HOST%%/*}
         TOKEN=$$(cat /config/ghe-token.txt) || exit 1
         git config --global url."https://$$TOKEN@$$HOST/".insteadOf "https://$$HOST/"
+        git config --global gc.autoDetach false
+        git config --global maintenance.autoDetach false
         echo "Starting $$HOST mirror at $$(date)"
         rc=0
         OLDIFS=$$IFS; IFS=','
@@ -153,6 +161,7 @@ services:
             fails=0
             for repo in /data/repos/$$HOST/$$dir/*.git; do
               [ -d "$$repo" ] || continue
+              find "$$repo/objects" -name 'tmp_*' -mmin +60 -delete
               if git --git-dir="$$repo" fetch --prune --quiet origin "+refs/heads/*:refs/heads/*"; then
                 fails=0
                 continue
