@@ -33,14 +33,14 @@ docker compose up -d
 
 ### 2. Configure Your AI Assistant
 
-**VS Code with GitHub Copilot** - Add to `.vscode/settings.json`:
+**VS Code with GitHub Copilot** - Add to `.vscode/mcp.json`:
 
 ```json
 {
-  "github.copilot.chat.experimental.mcpServers": {
+  "servers": {
     "zoekt": {
       "command": "npx",
-      "args": ["mcp-zoekt", "--url", "http://localhost:6070"]
+      "args": ["-y", "@jahales/mcp-zoekt", "--url", "http://localhost:6070"]
     }
   }
 }
@@ -53,7 +53,7 @@ docker compose up -d
   "mcpServers": {
     "zoekt": {
       "command": "npx",
-      "args": ["mcp-zoekt", "--url", "http://localhost:6070"]
+      "args": ["-y", "@jahales/mcp-zoekt", "--url", "http://localhost:6070"]
     }
   }
 }
